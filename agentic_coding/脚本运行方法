@@ -1,0 +1,118 @@
+
+automate.py
+
+  用法
+
+  python automate.py phase1 <folder_name>    # 阶段一：准备 + 构建 
+  + 生成 prompt
+  python automate.py phase2 <folder_name>    # 阶段二：提取结果 +
+
+  python automate.py phase3 <folder_name>    # 阶段三：检查、打包、清理
+
+python automate.py phase1 yt-project__yt-3870
+python automate.py phase2 yt-project__yt-3687
+python automate.py phase3 yt-project__yt-1380
+
+自动化程度
+
+  阶段一（全自动）：
+  1. 解析文件夹名 → instant_id, image_name, repo_name
+  2. 读取 problem_statement
+  3. 替换 code.patch → final.diff
+  4. 提取测试文件列表
+  5. 提取包目录名
+  6. 生成并打开 prompt
+  文件（result/prompts/{instant_id}_prompt.txt）
+  7. 检测/启动 Docker
+  8. docker build + docker run -dit
+  9. 自动 git apply test.patch
+
+  手动操作（阶段一末尾暂停）：
+  - VS Code Attach 容器、安装 VSIX、配置 Cline、Plan/Act 模式
+
+  阶段二（按 Enter 后全自动）：
+  - 生成 final.diff → 拷贝到宿主机
+  - 拷贝 tasks 文件夹 → result/{instant_id}/
+  - 重置仓库 + 运行验证
+
+  注意事项
+
+  - 容器使用 --name {instant_id} 命名，保留不删除
+  - 如果容器名冲突（之前未清理），docker run 会报错，需手动 docker
+  rm 旧容器
+
+Phase3 会执行：
+  ┌─────┬────────────────────────────────────┐
+  │ 步  │                内容                │
+  │ 骤  │                                    │
+  ├─────┼────────────────────────────────────┤
+  │ 检  │ 确认 {instance_id}.json、results.j │
+  │ 查  │ son、trajectory.json 存在          │
+  │ 0   │                                    │
+  ├─────┼────────────────────────────────────┤
+  │ 检  │ FAIL_TO_PASS / PASS_TO_PASS 数量与 │
+  │ 查  │  {instance_id}.json 一致           │
+  │ 1   │                                    │
+  ├─────┼────────────────────────────────────┤
+  │ 检  │ trajectory.json 的                 │
+  │ 查  │ coding_agent_system_prompt 和      │
+  │ 2   │ tools 非空                         │
+  ├─────┼────────────────────────────────────┤
+  │ 检  │ task_category 为 bug_fix 或        │
+  │ 查  │ feature                            │
+  │ 3   │                                    │
+  ├─────┼────────────────────────────────────┤
+  │ 检  │                                    │
+  │ 查  │ 文件名与文件内 instance_id 一致    │
+  │ 4   │                                    │
+  ├─────┼────────────────────────────────────┤
+  │ 打  │ 删除多余文件，将 9                 │
+  │ 包  │ 个必需文件打包为 {instant_id}.zip  │
+  ├─────┼────────────────────────────────────┤
+  │ 清  │ 删除容器内 Cline 插件 → 关闭 VS    │
+  │ 理  │ Code 连接 → 删除容器               │
+  └─────┴────────────────────────────────────┘
+
+  如果任何检查不通过，会打印错误信息并退出，不会
+  执行打包和清理。
+
+recover.py
+
+Usage:
+    python recovery_tool/recover.py <input_dir> [output_dir] [options]
+
+add_task_category.py，用法：
+
+  python add_task_category.py <folder-prefix>
+
+  它会：
+  - 遍历当前目录下所有以指定前缀开头的文件夹
+  - 从每个文件夹的 trajectory.json 中读取 task_category
+  - 写入同文件夹下的 {instance_id}.json 中
+  - 如果已有 task_category 或缺少必要文件则跳过并提示
+
+python add_task_category.py allenai__allennlp
+
+ # 默认扫描当前目录
+  python sanitize_prompts.py
+
+  # 指定其他文件夹
+  python sanitize_prompts.py D:\path\to\your\output\folder
+
+  脚本会递归找目录下所有 */trajectory.json，检测到 ## 必须通过的测试
+  就替换。已经干净的文件自动跳过，不会重复修改。
+
+- update_zip.py — 把修好的文件塞回 zip
+
+  用法都支持传路径参数：python update_zip.py D:\新文件夹。
+
+  python update_zip.py                                    # 扫描当前目录
+  python update_zip.py D:\Develop\PycharmProjects\agentic_coding  # 扫描指定目录
+  python update_zip.py joke2k__faker-1551          # 单独打包一个 case
+
+  python update_zip.py obspy__obspy-1936
+
+# 质检脚本
+python quality_check.py
+  D:\Develop\PycharmProjects\agentic_coding\joke2k__faker-1551 --image
+  <镜像名>

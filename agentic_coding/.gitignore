@@ -1,0 +1,26 @@
+# 环境变量（密钥）
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# IDE
+.idea/
+
+# Claude Code
+.claude/
+
+# 工作产物（含隐私数据，脚本会自动生成）
+result/
+
+# 质检工具 - 运行时生成的文件
+agent-质检脚本/logs/
+agent-质检脚本/results.db
+agent-质检脚本/data/
+agent-质检脚本/__pycache__/
+
+# 大文件
+*.vsix
+*.zip
